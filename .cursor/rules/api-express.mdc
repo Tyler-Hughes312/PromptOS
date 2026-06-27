@@ -1,0 +1,13 @@
+---
+description: Express API patterns for PromptOS
+globs: apps/api/**/*
+alwaysApply: false
+---
+
+# API Rules
+
+- Express routes in `src/routes/`
+- Zod validation from `@promptos/shared`
+- `firebaseAuth` middleware on protected routes
+- SSE for `/api/route` and `/api/agent/execute`
+- Errors: `{ error, code }`

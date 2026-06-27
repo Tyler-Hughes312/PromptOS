@@ -1,0 +1,12 @@
+---
+description: Core PromptOS project conventions
+alwaysApply: true
+---
+
+# PromptOS Core
+
+- Monorepo: `@promptos/mobile`, `@promptos/api`, `@promptos/shared`
+- Strict TypeScript — no `any`
+- API keys server-side only (AES-256-GCM)
+- Read `AGENTS.md` before structural changes
+- Run `pnpm test` before claiming complete

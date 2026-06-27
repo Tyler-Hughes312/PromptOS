@@ -1,0 +1,21 @@
+{
+  "name": "promptos",
+  "private": true,
+  "scripts": {
+    "dev": "pnpm -r --parallel dev",
+    "dev:expo-go": "node scripts/dev-expo-go.mjs",
+    "install:iphone": "node scripts/install-iphone.mjs",
+    "dev:iphone": "node scripts/dev-iphone.mjs",
+    "dev:api": "pnpm --filter @promptos/api dev",
+    "dev:mobile": "pnpm --filter @promptos/mobile dev",
+    "build": "pnpm -r build",
+    "test": "pnpm -r test",
+    "lint": "pnpm -r lint",
+    "build:web": "pnpm --filter @promptos/mobile build:web",
+    "build:web:prod": "pnpm --filter @promptos/mobile build:web:prod",
+    "deploy:firebase": "pnpm build:web:prod && firebase deploy --only firestore:rules,auth,hosting --config firebase.production.json"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
