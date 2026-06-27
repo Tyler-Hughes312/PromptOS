@@ -1,7 +1,12 @@
 import { BlurView } from "expo-blur";
-import { Platform, StyleSheet, View, type ViewProps } from "react-native";
+import { Platform, StyleSheet, View, type ViewProps, type ViewStyle } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { colors, radius } from "../theme/tokens";
+
+const webGlassStyle: ViewStyle = {
+  backgroundColor: "rgba(12, 16, 24, 0.75)",
+  ...(Platform.OS === "web" ? ({ backdropFilter: "blur(20px)" } as ViewStyle) : null),
+};
 
 interface GlassCardProps extends ViewProps {
   variant?: "default" | "signal" | "ember";
@@ -34,7 +39,7 @@ export function GlassCard({
 
   if (Platform.OS === "web") {
     return (
-      <View style={[styles.wrapper, styles.webGlass, { borderColor }, style]} {...props}>
+      <View style={[styles.wrapper, webGlassStyle, { borderColor }, style]} {...props}>
         {content}
       </View>
     );
@@ -55,10 +60,6 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     borderWidth: 1,
     backgroundColor: colors.surfaceGlass,
-  },
-  webGlass: {
-    backdropFilter: "blur(20px)" as unknown as undefined,
-    backgroundColor: "rgba(12, 16, 24, 0.75)",
   },
   blurOverlay: {
     ...StyleSheet.absoluteFillObject,
