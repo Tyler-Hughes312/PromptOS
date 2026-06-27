@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PromptOS Local Llama</title>
+  </head>
+  <body>
+    <script type="module">
+      import { CreateMLCEngine } from "https://esm.run/@mlc-ai/web-llm@0.2.79";
+
+      let engine = null;
+      let activeModel = null;
+
+      function post(payload) {
+        if (window.ReactNativeWebView) {
+          window.ReactNativeWebView.postMessage(JSON.stringify(payload));
+        }
+      }
+
+      async function handleInit(requestId, modelId) {
+        try {
+          if (engine && activeModel === modelId) {
+            post({ type: "init_done", requestId });
+            return;
+          }
+          engine = await CreateMLCEngine(modelId, {
+            initProgressCallback: (report) => {
+              post({
+                type: "init_progress",
+                requestId,
+                progress: report.progress,
+                text: report.text,
+              });
+            },
+          });
+          activeModel = modelId;
+          post({ type: "init_done", requestId });
+        } catch (error) {
+          post({
+            type: "error",
+            requestId,
+            message: error instanceof Error ? error.message : "Model init failed",
+          });
+        }
+      }
+
+      async function handleComplete(requestId, messages) {
+        try {
+          if (!engine) {
+            throw new Error("Engine not initialized");
+          }
+          let fullText = "";
+          const stream = await engine.chat.completions.create({
+            messages,
+            stream: true,
+            max_tokens: 1024,
+          });
+          for await (const chunk of stream) {
+            const token = chunk.choices[0]?.delta?.content ?? "";
+            if (!token) continue;
+            fullText += token;
+            post({ type: "token", requestId, token });
+          }
+          post({
+            type: "done",
+            requestId,
+            text: fullText,
+            inputTokens: Math.ceil(JSON.stringify(messages).length / 4),
+            outputTokens: Math.ceil(fullText.length / 4),
+          });
+        } catch (error) {
+          post({
+            type: "error",
+            requestId,
+            message: error instanceof Error ? error.message : "Completion failed",
+          });
+        }
+      }
+
+      async function onMessage(raw) {
+        let data;
+        try {
+          data = JSON.parse(raw);
+        } catch {
+          return;
+        }
+        if (data.type === "init") {
+          await handleInit(data.requestId, data.modelId);
+          return;
+        }
+        if (data.type === "complete") {
+          await handleComplete(data.requestId, data.messages);
+          return;
+        }
+        if (data.type === "reset") {
+          engine = null;
+          activeModel = null;
+          if (data.requestId) {
+            post({ type: "done", requestId: data.requestId });
+          }
+        }
+      }
+
+      document.addEventListener("message", (event) => {
+        void onMessage(event.data);
+      });
+      window.addEventListener("message", (event) => {
+        void onMessage(event.data);
+      });
+
+      post({ type: "ready" });
+    </script>
+  </body>
+</html>

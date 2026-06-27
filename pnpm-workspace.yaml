@@ -1,0 +1,12 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+allowBuilds:
+  '@firebase/util': true
+  esbuild: true
+  llama.rn: true
+  protobufjs: true
+  puppeteer: true
+pnpm:
+  overrides:
+    "@expo/metro-runtime": "~6.1.2"

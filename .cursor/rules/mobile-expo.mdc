@@ -1,0 +1,13 @@
+---
+description: Expo mobile patterns for PromptOS
+globs: apps/mobile/**/*
+alwaysApply: false
+---
+
+# Mobile Rules
+
+- Expo Router in `app/`
+- Zustand stores in `src/stores/`
+- API via `src/lib/api.ts` only
+- Bottom sheets for secondary nav — no tab bar
+- `@promptos/shared` for types

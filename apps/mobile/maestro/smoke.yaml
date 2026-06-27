@@ -1,0 +1,9 @@
+appId: com.promptos.mobile
+---
+- launchApp
+- tapOn: "Sign in"
+- tapOn: "Dev mode"
+- tapOn: "What can I help with?"
+- inputText: "Hello from Maestro"
+- tapOn: "Send"
+- assertVisible: "PromptOS"
