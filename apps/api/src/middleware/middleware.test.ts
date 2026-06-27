@@ -3,14 +3,18 @@ import express from "express";
 import request from "supertest";
 import { createRateLimit } from "./rateLimit.js";
 import { firebaseAuth } from "./firebaseAuth.js";
+import * as firestore from "../services/firestore.js";
 
 vi.mock("../services/firestore.js", () => ({
   getDailyPromptCount: vi.fn(async () => 0),
+  getDailyActionCount: vi.fn(async () => 0),
+  logRateLimitAction: vi.fn(async () => undefined),
 }));
 
 describe("createRateLimit", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(firestore.getDailyActionCount).mockResolvedValue(0);
   });
 
   it("allows requests under the limit", async () => {
@@ -29,6 +33,9 @@ describe("createRateLimit", () => {
   });
 
   it("blocks requests over the limit", async () => {
+    let count = 0;
+    vi.mocked(firestore.getDailyActionCount).mockImplementation(async () => count++);
+
     const app = express();
     app.use((req, _res, next) => {
       req.user = { uid: "limited-user", email: "test@test.com" };

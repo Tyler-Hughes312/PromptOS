@@ -296,6 +296,49 @@ export async function getDailyPromptCount(uid: string): Promise<number> {
   return 0;
 }
 
+const devRateLimitStore = new Map<string, number>();
+
+function rateLimitDevKey(uid: string, action: string): string {
+  return `${uid}:${action}:${new Date().toDateString()}`;
+}
+
+/** Daily count for non-prompt rate limit buckets (agent, skill_generate, connect). */
+export async function getDailyActionCount(uid: string, action: string): Promise<number> {
+  const db = getFirestore();
+  const startOfDay = new Date();
+  startOfDay.setHours(0, 0, 0, 0);
+
+  if (db) {
+    const snap = await db
+      .collection("users")
+      .doc(uid)
+      .collection("rateLimits")
+      .where("action", "==", action)
+      .where("timestamp", ">=", startOfDay.toISOString())
+      .get();
+    return snap.size;
+  }
+
+  return devRateLimitStore.get(rateLimitDevKey(uid, action)) ?? 0;
+}
+
+/** Record a rate-limited action after the request is allowed through. */
+export async function logRateLimitAction(uid: string, action: string): Promise<void> {
+  const db = getFirestore();
+  const timestamp = new Date().toISOString();
+
+  if (db) {
+    await db.collection("users").doc(uid).collection("rateLimits").add({
+      action,
+      timestamp,
+    });
+    return;
+  }
+
+  const key = rateLimitDevKey(uid, action);
+  devRateLimitStore.set(key, (devRateLimitStore.get(key) ?? 0) + 1);
+}
+
 export async function getMonthlySpend(uid: string): Promise<{ totalUSD: number; byTool: Record<string, number> }> {
   const db = getFirestore();
   const since = startOfMonthIso();

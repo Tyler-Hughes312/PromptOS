@@ -1,23 +1,16 @@
 import type { NextFunction, Request, Response } from "express";
-import { getDailyPromptCount } from "../services/firestore.js";
+import {
+  getDailyActionCount,
+  getDailyPromptCount,
+  logRateLimitAction,
+} from "../services/firestore.js";
 import { RateLimitError } from "../errors.js";
-
-const devRateLimits = new Map<string, number>();
-
-function todayKey(uid: string, bucket: string): string {
-  return `${uid}:${bucket}:${new Date().toDateString()}`;
-}
 
 async function getDailyCount(uid: string, bucket: string): Promise<number> {
   if (bucket === "prompt") {
     return getDailyPromptCount(uid);
   }
-  return devRateLimits.get(todayKey(uid, bucket)) ?? 0;
-}
-
-function incrementDevCount(uid: string, bucket: string): void {
-  const key = todayKey(uid, bucket);
-  devRateLimits.set(key, (devRateLimits.get(key) ?? 0) + 1);
+  return getDailyActionCount(uid, bucket);
 }
 
 export function createRateLimit(bucket: string, limit: number) {
@@ -30,7 +23,7 @@ export function createRateLimit(bucket: string, limit: number) {
         throw new RateLimitError();
       }
       if (bucket !== "prompt") {
-        incrementDevCount(uid, bucket);
+        await logRateLimitAction(uid, bucket);
       }
       next();
     } catch (err) {
@@ -46,7 +39,7 @@ export function createRateLimit(bucket: string, limit: number) {
 /** 100 prompts/day — count tracked via Firestore promptHistory */
 export const rateLimit = createRateLimit("prompt", 100);
 
-/** Agent missions: 30 plan/execute requests per day */
+/** Agent plan/execute/confirm: 30 requests per day */
 export const agentRateLimit = createRateLimit("agent", 30);
 
 /** Skill generation: 20 requests per day */
