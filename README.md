@@ -8,6 +8,7 @@ Intelligent AI router — detects intent, routes prompts only through AI tools y
 pnpm install
 cp .env.example apps/api/.env
 cp .env.example apps/mobile/.env
+# .env and .env.production stay local. Do not commit them.
 
 # Start API + Expo
 pnpm dev
